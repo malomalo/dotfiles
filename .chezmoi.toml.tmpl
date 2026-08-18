@@ -1,0 +1,3 @@
+{{- $hostname := promptStringOnce . "hostname" "Hostname for this machine" -}}
+[data]
+    hostname = {{ $hostname | quote }}

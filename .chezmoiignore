@@ -1,0 +1,8 @@
+# Repo docs — keep in the source, don't deploy to $HOME
+README.md
+
+# Machine-local secrets, never tracked by chezmoi
+.config/shell/secrets
+
+# Machine-local SSH hosts, never tracked
+.ssh/config.local

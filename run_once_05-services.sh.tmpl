@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -eu
+source "${CHEZMOI_SOURCE_DIR}/.helpers.sh"
+
+source "${CHEZMOI_SOURCE_DIR}/.provision.sh"
+
+showinfo "Installing and starting services:" "note"
+# svc_start SERVICE [REQUIRED PACKAGES...]
+# Unversioned `postgresql` tracks the latest major on both macOS (Homebrew
+# alias) and Arch (pacman); the Arch branch runs initdb on first setup.
+svc_start postgresql postgresql postgis
+svc_start valkey
+showinfo "" "confirm"

@@ -1,0 +1,74 @@
+{
+  // PANELS
+  "remove_trailing_whitespace_on_save": false,
+  "ensure_final_newline_on_save": false,
+  "format_on_save": "off",
+  "cli_default_open_behavior": "new_window",
+  "agent": {
+    "enabled": false,
+  },
+  "git_panel": {
+    "dock": "left",
+  },
+  "outline_panel": {
+    "dock": "left",
+  },
+  "project_panel": {
+    "sort_mode": "mixed",
+    "default_width": 240,
+    "dock": "left",
+    "entry_spacing": "comfortable",
+    "indent_size": 20,
+    "auto_reveal_entries": false,
+    "auto_fold_dirs": false,
+  },
+
+  // Tabs
+  "tab_bar": {
+    "show": true,
+    "show_nav_history_buttons": false,
+  },
+  "tabs": {
+    "close_position": "right",
+    "git_status": true,
+    "show_close_button": "hover",
+  },
+
+  // Key Bindings
+  "base_keymap": "TextMate",
+
+  // Search
+  "use_smartcase_search": true,
+  "seed_search_query_from_cursor": "selection",
+
+  // Font
+  "ui_font_size": 15,
+  "buffer_font_size": 13,
+  // "buffer_font_family": "",
+  "buffer_font_features": { "calt": false },
+
+  "show_whitespaces": "boundary",
+
+  // Guides
+  "indent_guides": {
+    "enabled": true,
+    "line_width": 1,
+    "active_line_width": 2,
+    "coloring": "fixed",
+  },
+  "show_wrap_guides": true,
+  "wrap_guides": [80],
+
+  // Git
+  "git": {
+    "git_gutter": "tracked_files",
+    "inline_blame": { "enabled": true },
+    "hunk_style": "unstaged_hollow",
+  },
+
+  // Misc
+  "telemetry": {
+    "diagnostics": false,
+    "metrics": false,
+  },
+}

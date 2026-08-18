@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -eu
+source "${CHEZMOI_SOURCE_DIR}/.helpers.sh"
+
+HOSTNAME={{ .hostname | quote }}
+
+showinfo "Setting hostname to ${HOSTNAME}:" "note"
+{{ if eq .chezmoi.os "darwin" -}}
+sudo scutil --set ComputerName "$HOSTNAME"
+sudo scutil --set HostName "$HOSTNAME"
+sudo scutil --set LocalHostName "$HOSTNAME"
+sudo defaults write /Library/Preferences/SystemConfiguration/com.apple.smb.server NetBIOSName -string "$HOSTNAME"
+{{- else if eq .chezmoi.os "linux" -}}
+sudo hostnamectl set-hostname "$HOSTNAME"
+{{- end }}
+showinfo "" "confirm"

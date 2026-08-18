@@ -1,0 +1,56 @@
+################################################################################
+## ~/.zprofile — read by LOGIN shells only, once at login (SSH, console login,
+## and every new Terminal tab on macOS). Loads after ~/.zshenv, before ~/.zshrc.
+##
+## Put environment setup here that is inherited by child processes and so only
+## needs to run once: PATH, EDITOR, Homebrew shellenv, compile flags.
+##
+## Per-shell interactive config (aliases, prompt, history, completion) lives in
+## ~/.zshrc instead, because those are NOT inherited and must run in every shell.
+################################################################################
+
+################################################################################
+## OS detection
+################################################################################
+if uname -a | grep -qi "darwin"; then
+  OS="macos"
+elif uname -a | grep -qi "linux"; then
+  OS="linux"
+fi
+
+################################################################################
+## Homebrew (macOS only)
+################################################################################
+if [[ "$OS" == "macos" ]]; then
+    eval "$(/opt/homebrew/bin/brew shellenv)"
+    export HOMEBREW_NO_ANALYTICS=1
+    export HOMEBREW_NO_AUTO_UPDATE=1
+fi
+
+################################################################################
+## PATH
+################################################################################
+USER_PATH=~/.bin
+SYSTEM_PATH=$PATH
+if [[ "$OS" == "macos" ]]; then
+    BREW_PATH=$HOMEBREW_PREFIX/bin:$HOMEBREW_PREFIX/sbin
+    RUBY_PATH=$HOMEBREW_PREFIX/opt/ruby/bin
+    RUBYGEM_PATH="$HOMEBREW_PREFIX/lib/ruby/gems/$(/opt/homebrew/opt/ruby/bin/ruby -e "puts RbConfig::CONFIG['ruby_version']")/bin"
+    POSTGRESQL_PATH=/opt/homebrew/opt/postgresql/bin
+    export PATH=$USER_PATH:$BREW_PATH:$POSTGRESQL_PATH:$RUBYGEM_PATH:$RUBY_PATH:$SYSTEM_PATH
+else
+    export PATH=$USER_PATH:$SYSTEM_PATH
+fi
+
+################################################################################
+## COMPILE FLAGS (macOS only)
+################################################################################
+if [[ "$OS" == "macos" ]]; then
+    export LDFLAGS="-L$HOMEBREW_PREFIX/lib -L$HOMEBREW_PREFIX/opt/ruby/lib -L$HOMEBREW_PREFIX/opt/sqlite/lib -L/opt/homebrew/opt/postgresql/lib"
+    export CPPFLAGS="-I$HOMEBREW_PREFIX/opt/ruby/include -I$HOMEBREW_PREFIX/opt/sqlite/include -I/opt/homebrew/opt/postgresql/include"
+fi
+
+################################################################################
+## EDITOR
+################################################################################
+export EDITOR=vim

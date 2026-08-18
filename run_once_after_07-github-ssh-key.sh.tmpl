@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -eu
+
+HOSTNAME={{ .hostname | quote }}
+KEY="$HOME/.ssh/keys/github.com"
+
+# Copy stdin to the clipboard using whatever tool the platform provides.
+clip() {
+    if command -v pbcopy >/dev/null 2>&1; then
+        pbcopy
+    elif command -v wl-copy >/dev/null 2>&1; then
+        wl-copy
+    elif command -v xclip >/dev/null 2>&1; then
+        xclip -selection clipboard
+    else
+        echo "(no clipboard tool found; public key printed below)"
+        cat
+    fi
+}
+
+mkdir -p "$HOME/.ssh/keys"
+
+if [ ! -f "$KEY" ]; then
+    ssh-keygen -t ed25519 -C "$(whoami)@${HOSTNAME}" -f "$KEY" -N ''
+    ssh-add "$KEY"
+    clip < "${KEY}.pub"
+
+    echo "SSH public key copied to clipboard. Add it to GitHub, then press ENTER."
+    echo "https://github.com/settings/ssh/new"
+    read -r _
+
+    echo "Testing GitHub connection..."
+    ssh -T git@github.com || true
+fi
+
+mkdir -p "$HOME/Code"

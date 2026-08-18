@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -eu
+source "${CHEZMOI_SOURCE_DIR}/.helpers.sh"
+
+source "${CHEZMOI_SOURCE_DIR}/.provision.sh"
+
+showinfo "Installing CLI tools:" "shout"
+
+# General
+#   `watch` is auto-mapped to `procps-ng` on Arch by the dispatch library.
+showinfo "General:" "note"
+pkg_install htop watch ncdu tree cloc grc fdupes git vim wget colordiff ripgrep
+
+# Compression
+showinfo "Compression:" "note"
+pkg_install xz p7zip pigz unzip
+
+# Developer tools
+showinfo "Developer tools:" "note"
+pkg_install ruby libvips
+
+# Filesystem: sshfs (mount remote directories over SSH)
+showinfo "sshfs:" "note"
+{{ if eq .chezmoi.os "darwin" -}}
+# macOS: use fuse-t, a userspace macFUSE alternative (no kernel extension).
+brew tap macos-fuse-t/cask
+brew install fuse-t fuse-t-sshfs
+{{- else if eq .chezmoi.os "linux" -}}
+pkg_install sshfs
+{{- end }}
+showinfo "" "confirm"
+
+# Cracking tools
+# pkg_install fcrackzip hydra john
+
+# Accounting
+showinfo "Accounting:" "note"
+pkg_install ledger
+
+showinfo "" "confirm"

@@ -1,0 +1,23 @@
+{{ if eq .chezmoi.os "darwin" -}}
+#!/usr/bin/env bash
+set -eu
+source "${CHEZMOI_SOURCE_DIR}/.helpers.sh"
+
+# Homebrew is a prerequisite on macOS (installed before chezmoi — see README).
+showinfo "Configuring Homebrew:" "note"
+eval "$(/opt/homebrew/bin/brew shellenv)"
+brew analytics off
+brew update
+export HOMEBREW_NO_INSTALL_CLEANUP=1
+showinfo "" "confirm"
+
+# Use Homebrew's bash as the login shell
+showinfo "Setting Homebrew bash as the login shell:" "note"
+brew install bash bash-completion@2
+BREW_BASH="$(brew --prefix)/bin/bash"
+if ! grep -qxF "$BREW_BASH" /etc/shells; then
+    echo "$BREW_BASH" | sudo tee -a /etc/shells >/dev/null
+fi
+chsh -s "$BREW_BASH"
+showinfo "" "confirm"
+{{- end }}

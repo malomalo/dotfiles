@@ -1,0 +1,253 @@
+################################################################################
+## ~/.shell_aliases — shared aliases sourced by BOTH ~/.bashrc and ~/.zshrc.
+## Keep genuinely shell-specific constructs (e.g. zsh's chpwd hook) in each
+## rc file instead of here.
+################################################################################
+
+# --- ls (color flag differs: GNU ls uses --color, BSD/macOS ls uses -G) ---
+if ls --color=auto >/dev/null 2>&1; then
+    alias ls='ls --color=auto -hF'
+    alias la='ls --color=auto -ahF'
+    alias ll='ls --color=auto -lhaF'
+else
+    alias ls='/bin/ls -hGF'
+    alias la='/bin/ls -ahGF'
+    alias ll='/bin/ls -lhaG'
+fi
+
+alias ..='cd ..'
+alias mkdir='mkdir -p'
+alias untar='tar -xvf'
+alias df='df -h'
+alias du='du -c -h'
+alias ping='ping -c 5'
+alias utime='date +%s'
+alias epoch='date +%s'
+alias utc='date -u'
+alias be='bundle exec'
+alias cap='bundle exec cap'
+alias g='git'
+alias serve='ruby -run -ehttpd . -p8000'
+alias claude='/opt/homebrew/bin/claude --model fable'
+
+# Prefer colordiff / ripgrep when they are installed.
+command -v colordiff >/dev/null 2>&1 && alias diff='colordiff'
+command -v rg >/dev/null 2>&1 && alias grep='rg --color=auto --follow'
+
+# `c <project>` — cd into a subdirectory of ~/Code, with tab completion
+# (à la Ryan Bates). `c` with no argument goes to ~/Code itself. Accepts a
+# direct path (`c jll/rex`) or a bare leaf name (`c rex`), which is searched
+# one level deep; ambiguous leaves list their options instead of guessing.
+c() {
+    local base=$HOME/Code cands matches
+    if [ -z "$1" ] || [ -d "$base/$1" ]; then
+        cd "$base/$1"
+        return
+    fi
+    # Resolve against the completion candidates (top-level repos + one level into
+    # grouping folders — never dirs nested inside a repo). Prefer an exact leaf
+    # match; otherwise fall back to a prefix (glob) match on the full path or the
+    # leaf, so `c vik` finds `malomalo/viking`.
+    cands=$(_c_candidates)
+    # Case-insensitive: exact leaf match first, then prefix on full path or leaf.
+    matches=$(printf '%s\n' "$cands" | command awk -F/ -v q="$1" '
+        BEGIN { q = tolower(q) } NF > 1 && tolower($NF) == q')
+    if [ -z "$matches" ]; then
+        matches=$(printf '%s\n' "$cands" | command awk -F/ -v q="$1" '
+            BEGIN { q = tolower(q) }
+            index(tolower($0), q) == 1        { print; next }   # full-path prefix
+            NF > 1 && index(tolower($NF), q) == 1 { print }      # leaf prefix
+        ')
+    fi
+    if [ -z "$matches" ]; then
+        printf 'c: no match for "%s" in %s\n' "$1" "$base" >&2
+        return 1
+    elif [ "$matches" = "${matches%$'\n'*}" ]; then   # no newline => single match
+        cd "$base/$matches"
+    else
+        # Multiple matches: present a numbered menu (Ctrl-D / invalid cancels).
+        local IFS=$'\n' choice PS3="Select a project (Ctrl-D to cancel): "
+        printf 'c: "%s" matches several projects:\n' "$1" >&2
+        select choice in $matches; do
+            [ -n "$choice" ] && { cd "$base/$choice"; return; }
+            break
+        done
+        return 1
+    fi
+}
+
+# Completion candidates: each top-level entry in ~/Code, EXCEPT that a
+# "grouping" folder (visible contents are only directories, e.g. ~/Code/work/{a,b})
+# is expanded one level to `group/project`. A repo is detected by a .git or any
+# visible non-directory file. Uses shell globbing only (no `find`/subprocess per
+# directory) so it stays fast on every <Tab>. Portable across bash and zsh.
+_c_candidates() {
+    [ -n "$ZSH_VERSION" ] && setopt local_options no_nomatch 2>/dev/null
+    local base=$HOME/Code top sub hasfile hassub
+    [ -d "$base" ] || return
+    local -a tops paths
+    for top in "$base"/*/; do
+        [ -d "$top" ] || continue          # empty glob stays literal -> skip
+        top=${top%/}
+        if [ -e "$top/.git" ]; then
+            tops+=("${top##*/}"); continue
+        fi
+        hasfile=0; hassub=0                 # dotfiles (.DS_Store, .git) excluded by glob
+        for sub in "$top"/*; do
+            [ -e "$sub" ] || continue
+            if [ -d "$sub" ]; then hassub=1; else hasfile=1; break; fi
+        done
+        if [ "$hasfile" -eq 0 ] && [ "$hassub" -eq 1 ]; then
+            for sub in "$top"/*/; do
+                [ -d "$sub" ] || continue
+                sub=${sub%/}; paths+=("${top##*/}/${sub##*/}")
+            done
+        else
+            tops+=("${top##*/}")            # has files but no .git -> treat as repo
+        fi
+    done
+    # top-level repos first, then group/leaf paths (each alphabetical).
+    [ ${#tops[@]}  -gt 0 ] && printf '%s\n' "${tops[@]}"  | command sort
+    [ ${#paths[@]} -gt 0 ] && printf '%s\n' "${paths[@]}" | command sort
+}
+
+if [ -n "$BASH_VERSION" ]; then
+    # Match a candidate if the full path prefix matches; also match on the leaf,
+    # but only for paths whose leaf has no bare shortcut (i.e. ambiguous leaves),
+    # so `c intel<Tab>` offers `jll/intel`/`research/intel` while `c pack<Tab>`
+    # offers just `packages` (not also `jll/packages`).
+    _c_complete() {
+        local cur=${COMP_WORDS[COMP_CWORD]} curl cand leaf cands
+        local -A bare
+        curl=${cur,,}                       # case-insensitive matching
+        cands=$(_c_candidates)
+        while IFS= read -r cand; do
+            case "$cand" in */*) ;; *) bare[${cand,,}]=1 ;; esac
+        done <<< "$cands"
+        COMPREPLY=()
+        while IFS= read -r cand; do
+            case "${cand,,}" in "$curl"*) COMPREPLY+=("$cand"); continue ;; esac
+            case "$cand" in */*)
+                leaf=${cand##*/}
+                [ -n "${bare[${leaf,,}]:-}" ] && continue
+                case "${leaf,,}" in "$curl"*) COMPREPLY+=("$cand") ;; esac
+                ;;
+            esac
+        done <<< "$cands"
+    }
+    # -o nosort (bash 4.4+) preserves our leaf-first order; fall back without it.
+    complete -o nosort -o nospace -F _c_complete c 2>/dev/null \
+        || complete -o nospace -F _c_complete c
+elif [ -n "$ZSH_VERSION" ]; then
+    if whence compdef >/dev/null 2>&1; then
+        # Match full path or leaf against the typed prefix; -U/-V add the
+        # pre-filtered matches as-is, in order (unsorted group).
+        _c_zsh() {
+            local -a cands matched; local cand leaf pl; typeset -A bare
+            pl=${PREFIX:l}                   # case-insensitive matching
+            cands=(${(f)"$(_c_candidates)"})
+            for cand in $cands; do [[ $cand == */* ]] || bare[${cand:l}]=1; done
+            for cand in $cands; do
+                if [[ ${cand:l} == ${pl}* ]]; then
+                    matched+=$cand
+                elif [[ $cand == */* ]]; then
+                    leaf=${cand:t}
+                    [[ -z ${bare[${leaf:l}]:-} && ${leaf:l} == ${pl}* ]] && matched+=$cand
+                fi
+            done
+            compadd -U -V code -- $matched
+        }
+        compdef _c_zsh c
+    else
+        _c_list() { reply=(${(f)"$(_c_candidates)"}); }
+        compctl -K _c_list c
+    fi
+fi
+
+# `h <dir>` — cd into a top-level directory of $HOME (no grouping), like `c`
+# but for home. Accepts an exact name or a prefix (case-insensitive); a unique
+# match jumps, ambiguous matches open a picker. `h` with no argument goes home.
+h() {
+    local matches
+    if [ -z "$1" ] || [ -d "$HOME/$1" ]; then
+        cd "$HOME/$1"
+        return
+    fi
+    matches=$(_h_candidates | command awk -v q="$1" 'BEGIN{q=tolower(q)} tolower($0)==q')
+    [ -z "$matches" ] && matches=$(_h_candidates | command awk -v q="$1" '
+        BEGIN{q=tolower(q)} index(tolower($0), q)==1')
+    if [ -z "$matches" ]; then
+        printf 'h: no match for "%s" in %s\n' "$1" "$HOME" >&2
+        return 1
+    elif [ "$matches" = "${matches%$'\n'*}" ]; then   # single match
+        cd "$HOME/$matches"
+    else
+        local IFS=$'\n' choice PS3="Select a directory (Ctrl-D to cancel): "
+        printf 'h: "%s" matches several directories:\n' "$1" >&2
+        select choice in $matches; do
+            [ -n "$choice" ] && { cd "$HOME/$choice"; return; }
+            break
+        done
+        return 1
+    fi
+}
+
+# Completion candidates for `h`: visible top-level directories in $HOME (glob
+# only, no subprocess; dotfiles excluded).
+_h_candidates() {
+    [ -n "$ZSH_VERSION" ] && setopt local_options no_nomatch 2>/dev/null
+    local d; local -a dirs
+    for d in "$HOME"/*/; do
+        [ -d "$d" ] || continue
+        d=${d%/}; dirs+=("${d##*/}")
+    done
+    [ ${#dirs[@]} -gt 0 ] && printf '%s\n' "${dirs[@]}" | command sort
+}
+
+if [ -n "$BASH_VERSION" ]; then
+    _h_complete() {
+        local cur=${COMP_WORDS[COMP_CWORD]} curl=${COMP_WORDS[COMP_CWORD],,} cand
+        COMPREPLY=()
+        while IFS= read -r cand; do
+            case "${cand,,}" in "$curl"*) COMPREPLY+=("$cand") ;; esac
+        done <<< "$(_h_candidates)"
+    }
+    complete -o nosort -o nospace -F _h_complete h 2>/dev/null \
+        || complete -o nospace -F _h_complete h
+elif [ -n "$ZSH_VERSION" ]; then
+    if whence compdef >/dev/null 2>&1; then
+        _h_zsh() {
+            local -a matched; local cand pl=${PREFIX:l}
+            for cand in ${(f)"$(_h_candidates)"}; do
+                [[ ${cand:l} == ${pl}* ]] && matched+=$cand
+            done
+            compadd -U -V home -- $matched
+        }
+        compdef _h_zsh h
+    else
+        _h_list() { reply=(${(f)"$(_h_candidates)"}); }
+        compctl -K _h_list h
+    fi
+fi
+
+# Privileged shortcuts
+if [ "$(id -u)" -ne 0 ]; then
+    alias reboot='sudo reboot'
+    alias halt='sudo halt'
+fi
+
+# ez / ez2: credentials come from a machine-local, untracked secrets file
+# (~/.config/shell/secrets defines EZ_USER and EZ_PASSWORD). The password is
+# intentionally NOT stored in this tracked dotfile.
+[ -r ~/.config/shell/secrets ] && . ~/.config/shell/secrets
+
+alias ez='wget --timeout=5 --user="$EZ_USER" -c --password="$EZ_PASSWORD" --content-disposition'
+
+ez2() {
+    for arg in "$@"; do
+        filename=$(ruby -r cgi -r uri -e 'puts File.basename(CGI.unescape(URI.parse(ARGV.first).path))' "$arg")
+        wget --timeout=20 --user="$EZ_USER" -c --password="$EZ_PASSWORD" \
+        -O "$filename" \
+        "$arg"
+    done
+}

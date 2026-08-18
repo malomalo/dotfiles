@@ -1,0 +1,59 @@
+# Until 1.4 is releases with a fix for searching while foucs is on serach bar
+auto-update-channel = tip
+
+theme = clear-dark
+#clear-dark
+#Atom One Dark
+#Alabaster
+
+font-family = SF Mono Terminal
+#font-family = Monaco
+#font-family = Menlo
+font-size = 12
+font-thicken = false
+
+scrollback-limit = 10000000
+
+window-show-tab-bar = always
+macos-titlebar-style = native
+window-colorspace = "display-p3"
+background-opacity = 1
+unfocused-split-opacity = 0.6
+background-blur-radius = 20
+
+window-inherit-working-directory = false
+tab-inherit-working-directory = true
+split-inherit-working-directory = true
+
+macos-dock-drop-behavior = new-window
+
+shell-integration = bash
+# shell-integration-features = ssh-env,ssh-terminfo
+
+
+# Keybindings from https://github.com/haphamdev/dot-files/blob/master/ghostty/config
+
+keybind = page_up=scroll_page_up
+keybind = page_down=scroll_page_down
+
+# Split Creation
+# New split (right) 	Cmd+D
+# New split (down) 	Cmd+Shift+D
+# keybind = ctrl+f>h=new_split:right
+
+
+# Split Navigation
+# Focus previous split 	Cmd+[
+# Focus next split 	Cmd+]
+# Focus split up 	Cmd+Option+Up
+# Focus split down 	Cmd+Option+Down
+# Focus split left 	Cmd+Option+Left
+# Focus split right 	Cmd+Option+Right
+
+# Toggle split zoom 	Cmd+Shift+Enter
+
+# Resize split up 	Cmd+Ctrl+Up
+# Resize split down 	Cmd+Ctrl+Down
+# Resize split left 	Cmd+Ctrl+Left
+# Resize split right 	Cmd+Ctrl+Right
+# Equalize splits 	Cmd+Ctrl+=

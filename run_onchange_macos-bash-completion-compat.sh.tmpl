@@ -1,0 +1,21 @@
+{{ if eq .chezmoi.os "darwin" -}}
+#!/usr/bin/env bash
+set -eu
+# Build a curated Homebrew bash-completion "compat" dir that excludes GDAL's
+# completions. Those 44 auto-generated files each spawn `ps` at load time
+# (~0.9s of bash startup) and nobody tab-completes gdal flags. ~/.bashrc points
+# BASH_COMPLETION_COMPAT_DIR here. Rebuilds when the brew completion set changes.
+# compat set: {{ output "sh" "-c" "ls -1 /opt/homebrew/etc/bash_completion.d/ 2>/dev/null | sort" | sha256sum }}
+
+src=/opt/homebrew/etc/bash_completion.d
+dst="$HOME/.local/share/bash-completion/compat"
+[ -d "$src" ] || exit 0
+
+rm -rf "$dst"
+mkdir -p "$dst"
+for f in "$src"/*; do
+    [ -e "$f" ] || continue
+    case "${f##*/}" in gdal*) continue ;; esac
+    ln -sf "$f" "$dst/"
+done
+{{- end }}

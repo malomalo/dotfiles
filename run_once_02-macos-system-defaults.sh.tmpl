@@ -1,0 +1,20 @@
+{{ if eq .chezmoi.os "darwin" -}}
+#!/usr/bin/env bash
+# Best-effort: a single failing `defaults write` should not abort the whole
+# apply, so no `set -e` here.
+
+# Helper functions (showinfo, ifMacBook).
+source "${CHEZMOI_SOURCE_DIR}/.helpers.sh"
+
+echo "Enter your password for sudo-based system settings:"
+sudo -v
+
+# Source every *.sh in system-services at runtime (sorted). Because these files
+# are sourced rather than inlined, adding or editing one does NOT change this
+# script's run_once hash, so it won't re-run on already-provisioned machines.
+# Prepend numbers to a filename if it must run in a particular order
+# (e.g. 10-foo.sh before 20-bar.sh).
+for svc in "${CHEZMOI_SOURCE_DIR}/.macos_src/system-services/"*.sh; do
+    [ -r "$svc" ] && source "$svc"
+done
+{{- end }}

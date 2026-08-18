@@ -1,0 +1,105 @@
+# Ghostty shell integration for Bash. This should be at the top of your bashrc!
+if [ -n "${GHOSTTY_RESOURCES_DIR}" ]; then
+    builtin source "${GHOSTTY_RESOURCES_DIR}/shell-integration/bash/ghostty.bash"
+fi
+
+# Set OS Variable
+if uname -a | grep -qi "darwin"; then
+  OS="macos"
+elif uname -a | grep -qi "linux"; then
+  OS="linux"
+fi
+
+###############################################################################
+# History                                                                     #
+###############################################################################
+export HISTSIZE=5000
+export HISTFILESIZE=5000
+
+################################################################################
+## Homebrew (macOS only)
+################################################################################
+if [[ "$OS" == "macos" ]]; then
+    eval "$(/opt/homebrew/bin/brew shellenv)"
+    export HOMEBREW_NO_ANALYTICS=1
+    export HOMEBREW_NO_ENV_HINTS=1
+fi
+
+###############################################################################
+# PATH
+###############################################################################
+USER_PATH=~/.bin
+SYSTEM_PATH=$PATH
+
+if [[ "$OS" == "macos" ]]; then
+    BREW_PATH=$HOMEBREW_PREFIX/bin:$HOMEBREW_PREFIX/sbin
+    RUBY_PATH=$HOMEBREW_PREFIX/opt/ruby/bin
+    RUBYGEM_PATH="$HOMEBREW_PREFIX/lib/ruby/gems/$(/opt/homebrew/opt/ruby/bin/ruby -e "puts RbConfig::CONFIG['ruby_version']")/bin"
+    POSTGRESQL_PATH=/opt/homebrew/opt/postgresql/bin
+    export PATH=$USER_PATH:$BREW_PATH:$POSTGRESQL_PATH:$RUBYGEM_PATH:$RUBY_PATH:$SYSTEM_PATH
+else
+    export PATH=$USER_PATH:$SYSTEM_PATH
+fi
+
+################################################################################
+## COMPILE FLAGS
+################################################################################
+if [[ "$OS" == "macos" ]]; then
+    export LDFLAGS="-L$HOMEBREW_PREFIX/lib -L$HOMEBREW_PREFIX/opt/ruby/lib -L$HOMEBREW_PREFIX/opt/sqlite/lib -L/opt/homebrew/opt/postgresql/lib"
+    export CPPFLAGS="-I$HOMEBREW_PREFIX/opt/ruby/include -I$HOMEBREW_PREFIX/opt/sqlite/include -I/opt/homebrew/opt/postgresql/include"
+fi
+
+###############################################################################
+# direnv
+###############################################################################
+# direnv
+# eval "$(direnv hook $0)"
+
+###############################################################################
+# PS1
+###############################################################################
+if [ "$USER" == "root" ]; then
+    PS1='\[\e[0;31m\]\u\[\e[m\] \[\e[1;34m\]\w\[\e[m\] \[\e[0;31m\]\$\[\e[m\] '
+else
+    PS1='[\[\e[0;32m\]\u\[\e[m\]@\[\e[0;34m\]\h\[\e[m\] \[\e[0;32m\]\W\[\e[m\]]\$ '
+fi
+
+###############################################################################
+# EDITOR
+###############################################################################
+if [[ "$OS" == "macos" ]]; then
+    export EDITOR=$HOMEBREW_PREFIX/bin/vim
+else
+    export EDITOR=/usr/bin/vim
+fi
+
+###############################################################################
+# Aliases
+###############################################################################
+source ~/.shell_aliases
+
+###############################################################################
+# Autocompletion                                                              #
+###############################################################################
+if [[ "$OS" == "macos" ]]; then
+    # Use a curated compat dir (built by run_onchange_macos-bash-completion-compat)
+    # that excludes GDAL's 44 completion files — each spawns `ps` at load time,
+    # costing ~0.9s of shell startup. If the dir is absent, bash-completion just
+    # skips eager compat loading (lazy v2 completions still work).
+    export BASH_COMPLETION_COMPAT_DIR="$HOME/.local/share/bash-completion/compat"
+    [[ -r "$HOMEBREW_PREFIX/etc/profile.d/bash_completion.sh" ]] && . "$HOMEBREW_PREFIX/etc/profile.d/bash_completion.sh"
+fi
+
+###############################################################################
+# Colorizer                                                                   #
+###############################################################################
+if [ -x "$(command -v grc)" ]; then
+  GRC_ALIASES=true
+  [[ -s "$HOMEBREW_PREFIX/etc/grc.sh" ]] && source $HOMEBREW_PREFIX/etc/grc.sh
+  #alias bal='colourify -c ~/.grc/conf.bal ~/.bin/bal'
+  #alias reg='colourify -c ~/.grc/conf.reg ~/.bin/reg'
+fi
+
+if [[ -d "$HOME/.local" && -d "$HOME/.local/bin" && -f "$HOME/.local/bin/env" ]]; then
+    . "$HOME/.local/bin/env"
+fi

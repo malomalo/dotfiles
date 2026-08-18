@@ -1,0 +1,17 @@
+HashKnownHosts  yes
+
+# Magic happens here, and it happens for all hosts
+# To generate a key for a specific host:
+#    ssh-keygen -ted25519 -f ~/.ssh/keys/full.host.name
+IdentityFile ~/.ssh/keys/%h
+
+# Fallbacks
+IdentityFile ~/.ssh/keys/github.com
+IdentityFile ~/.ssh/id_ed25519
+IdentityFile ~/.ssh/id_ecdsa
+IdentityFile ~/.ssh/id_rsa
+
+# Machine-local host definitions live in an untracked file (kept out of this
+# public repo). SSH silently ignores the Include if the file does not exist,
+# so this is safe on a fresh machine. Recreate ~/.ssh/config.local per machine.
+Include ~/.ssh/config.local

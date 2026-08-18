@@ -1,0 +1,80 @@
+################################################################################
+## ~/.zshrc — read by every INTERACTIVE shell (login and non-login alike).
+## Unlike bash, zsh loads this for all interactive shells, so no need to source
+## it from ~/.zprofile.
+##
+## Put per-shell interactive config here (aliases, prompt, history, completion,
+## options) — these are NOT inherited by child shells, so they must run each time.
+##
+## Environment that only needs setting once (PATH, EDITOR, compile flags) lives
+## in ~/.zprofile instead.
+################################################################################
+
+set -o AUTO_CD          # If dir given as command, automatically cd into dir
+# set -o CORRECT          # Ask to auto correct incorrect commands
+# set -o CORRECT_ALL
+
+###############################################################################
+# History                                                                     #
+###############################################################################
+HISTFILE=${ZDOTDIR:-$HOME}/.zsh_history # Save zsh history to a file
+set -o EXTENDED_HISTORY # Add extra metadata
+HISTSIZE=5000 # Larger history size
+SAVEHIST=5000 # Larger history size
+# set -o SHARE_HISTORY  # share history across multiple zsh sessions
+# set -o APPEND_HISTORY # append to history instead of overwriting
+# set -o INC_APPEND_HISTORY # adds commands as they are typed, not at shell exit
+set -o HIST_REDUCE_BLANKS # removes blank lines from history
+
+# https://zsh.sourceforge.io/Doc/Release/Zsh-Line-Editor.html#Standard-Widgets
+#^[[A' up-line-or-search # up arrow bindkey
+#^[[B' down-line-or-search # down arrow
+#bindkey '^P' up-history
+#bindkey '^N' down-history
+
+###############################################################################
+# Autocompletion                                                              #
+###############################################################################
+#set -o GLOB_COMPLETE   # Bash style completion
+set -o NO_CASE_GLOB     # Make Tab autocomplete case insensitive
+#COMPLETION_WAITING_DOTS="true"
+
+if type brew &>/dev/null; then
+  FPATH=$(brew --prefix)/share/zsh-completions:$FPATH
+fi
+autoload -Uz compinit && compinit
+
+# case insensitive path-completion 
+#zstyle ':completion:*' matcher-list 'm:{[:lower:][:upper:]}={[:upper:][:lower:]}' 'm:{[:lower:][:upper:]}={[:upper:][:lower:]} l:|=* r:|=*' 'm:{[:lower:][:upper:]}={[:upper:][:lower:]} l:|=* r:|=*' 'm:{[:lower:][:upper:]}={[:upper:][:lower:]} l:|=* r:|=*' 
+zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
+#zstyle ':completion:*' matcher-list 'm:{[:lower:][:upper:]}={[:lower:][:upper:]}'
+#zstyle ':completion:*' matcher-list '' 'm:{[:lower:][:upper:]}={[:lower:][:upper:]}'
+
+# partial completion suggestions
+zstyle ':completion:*' list-suffixes
+zstyle ':completion:*' expand prefix suffix
+
+
+###############################################################################
+# Prompt
+# https://zsh.sourceforge.io/Doc/Release/Prompt-Expansion.html#Prompt-Expansion
+###############################################################################
+if [ "$USER" = "root" ]; then
+    PROMPT='%F{red}%n%f@%F{blue}%m%f %1~ %# '
+else
+    PROMPT='[%F{green}%n%f@%F{blue}%m%f %1~]%# '
+fi
+#RPROMPT='%*'
+
+# GRC
+if [ -x "$(command -v grc)" ]; then
+  source "/opt/homebrew/etc/grc.zsh"
+#alias bal='colourify -c ~/.grc/conf.bal ~/.bin/bal'
+#alias reg='colourify -c ~/.grc/conf.reg ~/.bin/reg'
+fi
+
+# Alias definitions (shared with bash).
+source ~/.shell_aliases
+
+# Automatically ls after cd. (zsh-specific hook)
+chpwd() { ls }

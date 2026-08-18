@@ -1,0 +1,53 @@
+{{ if eq .chezmoi.os "darwin" -}}
+#!/usr/bin/env bash
+# Best-effort: a single failing cask/defaults call should not abort the apply.
+
+source "${CHEZMOI_SOURCE_DIR}/.helpers.sh"
+eval "$(/opt/homebrew/bin/brew shellenv)"
+
+showinfo "Installing applications:" "shout"
+
+# GUI applications that need no extra configuration.
+brew install --cask \
+    syncthing \
+    spotify \
+    fork \
+    discord \
+    pika \
+    vlc \
+    dash \
+    1password \
+    ghostty@tip \
+    zed \
+    gpg-suite
+
+# Per-application install + settings. Every *.sh in .macos_src/applications is
+# SOURCED at runtime (not inlined into this script). Because the app files are
+# not part of this script's content, adding or editing one does NOT change this
+# script's run_once hash — so it will not re-run on machines that already
+# provisioned. A fresh machine still sources them all on its first run.
+for app in "${CHEZMOI_SOURCE_DIR}/.macos_src/applications/"*.sh; do
+    [ -r "$app" ] && source "$app"
+done
+
+################################################################################
+## Dock layout
+################################################################################
+showinfo "Configuring Dock:" "note"
+brew install dockutil
+dockutil --remove all &>/dev/null || true
+for app in "/Applications/Discord.app" \
+           "/Applications/Safari.app" \
+           "/Applications/Firefox.app" \
+           "/Applications/Zed.app" \
+           "/System/Applications/Calendar.app" \
+           "/System/Applications/Utilities/Terminal.app" \
+           "/System/Applications/Messages.app" \
+           "/System/Applications/Reminders.app" \
+           "/System/Applications/System Settings.app" \
+           "/System/Applications/TextEdit.app" \
+           "/System/Applications/Utilities/Activity Monitor.app"; do
+  dockutil --add "$app" &>/dev/null || true
+done
+showinfo "" "confirm"
+{{- end }}

@@ -1,0 +1,4 @@
+# Superseded by ~/.shell_aliases (merged bash + zsh aliases).
+# These remove the old per-shell alias files (currently symlinks into iCloud).
+.bash_aliases
+.zsh_aliases

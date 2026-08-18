@@ -1,0 +1,11 @@
+\set QUIET 1
+
+\timing
+\pset null 'NULL'
+\x auto
+
+\set COMP_KEYWORD_CASE upper
+
+\set HISTFILE ~/.psql_history- :USER - :HOST - :PORT - :DBNAME
+
+\unset QUIET

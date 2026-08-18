@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -eu
+
+# Re-run whenever the vim config changes.
+# vimrc hash: {{ include "private_dot_vimrc" | sha256sum }}
+
+VUNDLE_DIR="$HOME/.vim/bundle/Vundle.vim"
+
+if [ ! -d "$VUNDLE_DIR" ]; then
+    git clone https://github.com/VundleVim/Vundle.vim.git "$VUNDLE_DIR"
+fi
+
+# Install any missing plugins. Run twice: Vundle can quit before every clone
+# finishes on the first pass, and the second pass installs only what's missing.
+vim +PluginInstall +qall!
+vim +PluginInstall +qall!
